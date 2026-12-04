@@ -100,7 +100,9 @@ class TypeCatalogue
                 $fail("binding [{$key}] is legal but not mandatory; every legal field is mandatory");
             }
 
-            if ($binding['scope'] !== null && ! $binding['legal']) {
+            // `last_page` (Despacho 8632/2014 2.2.11: the global totals only on the last page) may hold any value;
+            // `every_page` and `any_page` describe where a legal value has to be found.
+            if ($binding['scope'] !== null && $binding['scope'] !== 'last_page' && ! $binding['legal']) {
                 $fail("binding [{$key}] declares a scope but is not legal");
             }
 

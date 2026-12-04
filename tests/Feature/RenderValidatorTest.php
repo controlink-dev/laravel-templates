@@ -204,6 +204,24 @@ class RenderValidatorTest extends TestCase
     }
 
     /**
+     * R-09 (CGE-167, Despacho 8632/2014 2.2.11): a `last_page` value shown on a page before the last is
+     * named with that page. The fixture prints the ATCUD on both of its pages; scoped `last_page`, the
+     * first page is the defect and the last is not.
+     */
+    public function test_r09_names_a_page_before_the_last_that_shows_a_last_page_value(): void
+    {
+        $type = $this->type(bindings: [
+            ['key' => 'documento.atcud', 'label' => 'ATCUD', 'type' => 'text', 'mandatory' => true, 'legal' => true, 'scope' => 'last_page'],
+        ]);
+
+        $r09 = array_values(array_filter($this->validate('r-ok', $type), fn (array $p): bool => $p['code'] === 'R-09'));
+
+        $this->assertCount(1, $r09);
+        $this->assertSame(1, $r09[0]['page']);
+        $this->assertSame('Página 1: «ATCUD» só pode aparecer na última página e aparece também nesta.', $r09[0]['message']);
+    }
+
+    /**
      * R-04, truncation: the value the fixture printed is clipped, so the extracted text
      * is not the value.
      *

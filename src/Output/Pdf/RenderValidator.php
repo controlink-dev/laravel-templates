@@ -232,6 +232,18 @@ class RenderValidator
             return $problems;
         }
 
+        // R-09: `last_page` means the last page alone (Despacho 8632/2014 2.2.11: a document's global
+        // totals print only on its last page): a legal value must not show on any page before it. Legal
+        // only, like R-03: the search is by text, and a value the law does not name (a net total) may
+        // well equal a line's amount on an earlier page.
+        if (($binding['scope'] ?? null) === 'last_page') {
+            foreach (array_unique($found) as $page) {
+                if ($page < $pages) {
+                    $problems[] = $this->problem('R-09', $page, 'present_before_last', ['field' => $binding['label']]);
+                }
+            }
+        }
+
         // R-03: `every_page` means every page, and this is the rule the engine's own
         // pagination used to fail while leaving the text present elsewhere.
         if (($binding['scope'] ?? null) === 'every_page') {
