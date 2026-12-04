@@ -562,6 +562,7 @@ return [
         'value_missing'       => 'The value of ":field" does not appear in the generated PDF.',
         'carried_in'          => 'Carried forward',
         'missing_on_page'     => 'Page :page: ":field" has to appear on every page and is missing from this one.',
+        'present_before_last' => 'Page :page: ":field" belongs on the last page only and also shows on this one.',
         'outside_printable'   => 'Page :page: ":field" fell outside the printable area.',
         'page_size_mismatch'  => 'The generated PDF is :actual but the template asks for :expected.',
         'code_unreadable'     => 'The ":field" code could not be read from the generated PDF.',

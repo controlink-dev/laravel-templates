@@ -6,7 +6,7 @@ final class TemplateType
 {
     public const OUTPUTS       = ['pdf', 'html'];
     public const BINDING_TYPES = ['text', 'number', 'date', 'money', 'collection', 'image', 'qr', 'barcode'];
-    public const SCOPES        = ['any_page', 'every_page'];
+    public const SCOPES        = ['any_page', 'every_page', 'last_page'];
 
     /**
      * @param  list<array<string, mixed>>  $bindings

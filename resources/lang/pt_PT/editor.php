@@ -573,6 +573,7 @@ return [
         'value_missing'       => 'O valor de «:field» não aparece no PDF gerado.',
         'carried_in'          => 'Total transportado',
         'missing_on_page'     => 'Página :page: «:field» tem de aparecer em todas as páginas e falta nesta.',
+        'present_before_last' => 'Página :page: «:field» só pode aparecer na última página e aparece também nesta.',
         'outside_printable'   => 'Página :page: «:field» saiu fora da área imprimível.',
         'page_size_mismatch'  => 'O PDF gerado tem :actual mas o modelo pede :expected.',
         'code_unreadable'     => 'O código «:field» não foi possível ler no PDF gerado.',

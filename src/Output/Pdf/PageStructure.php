@@ -133,11 +133,13 @@ class PageStructure
 
         $pages = [];
 
+        $lastOnly = $this->lastPageBindings($type);
+
         foreach ($chunks as $index => $chunk) {
             $isLast = $index === $total - 1;
 
             $pages[] = [
-                'template' => $this->pageTemplate($zones, $table, withTrailingBlocks: $isLast),
+                'template' => $this->pageTemplate($isLast ? $zones : $this->withoutLastPageValues($zones, $lastOnly), $table, withTrailingBlocks: $isLast),
                 'dataset'  => $this->datasetFor($dataset, $this->chunkMap($table, $chunk), $index + 1, $total),
             ];
         }
@@ -167,6 +169,7 @@ class PageStructure
         $carry      = $this->carry($type);
         $placements = $this->flow($tables, $type, $dataset, $heights, $carry);
         $total      = count($placements);
+        $lastOnly   = $this->lastPageBindings($type);
 
         // With a carried total (CGE-79) the middle pages draw the whole body, with its
         // fields empty — except those that read a page value, and the legal ones the
@@ -228,7 +231,7 @@ class PageStructure
             }
 
             $pages[] = [
-                'template' => $this->wrapPage($zones, $body),
+                'template' => $isLast ? $this->wrapPage($zones, $body) : $this->sheetBefore($zones, $body, $lastOnly),
                 'dataset'  => $pageDataset,
             ];
         }
@@ -724,6 +727,89 @@ class PageStructure
         }
 
         return $this->wrapPage($zones, $body);
+    }
+
+    /**
+     * A sheet before the last (stacked flow): `wrapPage`, its `last_page` values left out.
+     *
+     * @param  array{header: string, body: string, footer: string}  $zones
+     * @param  list<string>  $lastOnly
+     */
+    private function sheetBefore(array $zones, string $body, array $lastOnly): string
+    {
+        $zones = $this->withoutLastPageValues(['header' => $zones['header'], 'body' => $body, 'footer' => $zones['footer']], $lastOnly);
+
+        return $this->wrapPage($zones, $zones['body']);
+    }
+
+    /**
+     * The keys of the bindings whose value prints only on the last page (scope `last_page`):
+     * Despacho 8632/2014 2.2.11 wants the global totals of a document of several pages on
+     * its last page alone, while the header and the footer repeat on every sheet.
+     *
+     * @return list<string>
+     */
+    private function lastPageBindings(TemplateType $type): array
+    {
+        return array_keys(array_filter(
+            $type->bindingsByKey(),
+            fn (array $binding): bool => ($binding['scope'] ?? null) === 'last_page',
+        ));
+    }
+
+    /**
+     * The zones of a page before the last: a data field bound to a `last_page` value prints
+     * empty, and a code slot (the QR) bound to one is not drawn, in whichever zone it sits.
+     * A zone with none of them is returned as it was, byte for byte.
+     *
+     * @param  array{header: string, body: string, footer: string}  $zones
+     * @param  list<string>  $lastOnly
+     * @return array{header: string, body: string, footer: string}
+     */
+    private function withoutLastPageValues(array $zones, array $lastOnly): array
+    {
+        if ($lastOnly === []) {
+            return $zones;
+        }
+
+        foreach ($zones as $zone => $html) {
+            $bound = false;
+
+            foreach ($lastOnly as $key) {
+                if (str_contains($html, 'data-tpl-binding="'.$key.'"')) {
+                    $bound = true;
+
+                    break;
+                }
+            }
+
+            if (! $bound) {
+                continue;
+            }
+
+            $document = $this->parse($html);
+            $xpath    = new DOMXPath($document);
+
+            foreach (iterator_to_array($xpath->query('//*[@data-tpl-binding]') ?: []) as $node) {
+                if (! $node instanceof DOMElement || ! in_array($node->getAttribute('data-tpl-binding'), $lastOnly, true)) {
+                    continue;
+                }
+
+                match ($node->getAttribute('data-tpl-type')) {
+                    'data-field' => $node->textContent = '',
+                    'code-slot'  => $node->parentNode?->removeChild($node),
+                    default      => null,
+                };
+            }
+
+            $root = $xpath->query('//*[@id="tpl-root"]')->item(0);
+
+            if ($root instanceof DOMElement) {
+                $zones[$zone] = $this->innerHtml($root);
+            }
+        }
+
+        return $zones;
     }
 
     /**

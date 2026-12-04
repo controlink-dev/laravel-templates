@@ -222,7 +222,7 @@ realistic example (a Portuguese invoice); the shape:
 `TypeCatalogue::validate()` runs this structurally at boot (no database access — a tenant
 connection may not be selected yet) and throws `InvalidTemplateType` on a malformed entry:
 an unknown binding `type`, a `legal` field that is not `mandatory`, a `scope` on a field
-that is not `legal`, a binding whose key prefix has no matching `nodes` entry, an
+that is not `legal` (other than `last_page`), a binding whose key prefix has no matching `nodes` entry, an
 `every_page`-scoped legal field the initial layout does not actually place in the
 header/footer, and more.
 
@@ -230,7 +230,10 @@ The package's vocabulary is fixed and English regardless of the host's own local
 
 - Binding `type`: `text`, `number`, `date`, `money`, `collection`, `image`, `qr`,
   `barcode`.
-- Legal-field `scope`: `any_page`, `every_page`.
+- Legal-field `scope`: `any_page`, `every_page`; and `last_page` (any field, legal or not): its
+  value prints only on the last page of the document, in whichever zone it sits (Despacho
+  8632/2014 2.2.11: the global totals only on the last page). Render rule R-09 reports a legal one on
+  any page before the last.
 - Template filters (usable in a layout's Twig, and as a binding's `default_format`):
   `date`, `number`, `money`, `upper` (`templates.formats`).
 
