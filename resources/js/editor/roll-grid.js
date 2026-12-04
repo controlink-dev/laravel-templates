@@ -52,7 +52,8 @@ export function rollGridCss(geometry) {
         + ROLL_FLOW
         + ROLL_ZONES
         + ROLL_CELLS
-        + ROLL_CENTRED;
+        + ROLL_CENTRED
+        + ROLL_WRAP;
 }
 
 /** PageStructure::ROLL_FLOW: a roll's blocks in document order; beats print.css `.block`. */
@@ -63,6 +64,9 @@ export const ROLL_CELLS = '.page table.lines th,.page table.lines td{padding:0;v
 
 /** PageStructure::ROLL_CENTRED: a roll's code slots and images centred. */
 export const ROLL_CENTRED = '.page [data-tpl-type="code-slot"],.page [data-tpl-type="image"]{display:block;margin-left:auto;margin-right:auto}';
+
+/** PageStructure::ROLL_WRAP: a roll's "Várias linhas" text keeps its line breaks, as the printer does. */
+export const ROLL_WRAP = '.page [data-tpl-wrap="1"]{white-space:pre-line;overflow-wrap:anywhere}';
 
 /** PageStructure::ROLL_ZONES: a roll's zones in flow, no band height; beats print.css `.zone`. */
 export const ROLL_ZONES = '.page .zone{position:static;height:auto}';

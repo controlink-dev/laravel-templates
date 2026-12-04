@@ -39,7 +39,7 @@ assert.ok(rollGridCss(roll80).includes('html .page table.lines td.tpl-wrap{line-
 const pageStructure = readFileSync(new URL('../../src/Output/Pdf/PageStructure.php', import.meta.url), 'utf8');
 const constant = (name) => pageStructure.match(new RegExp(`const ${name} = '([^']*)';`))?.[1];
 
-for (const name of ['ROLL_FLOW', 'ROLL_ZONES', 'ROLL_CELLS', 'ROLL_CENTRED']) {
+for (const name of ['ROLL_FLOW', 'ROLL_ZONES', 'ROLL_CELLS', 'ROLL_CENTRED', 'ROLL_WRAP']) {
     assert.ok(constant(name), `PageStructure::${name} is declared`);
     assert.ok(rollGridCss(roll80).includes(constant(name)), `the canvas carries PageStructure::${name}`);
 }

@@ -1281,8 +1281,16 @@ class PageStructure
      */
     public function rollWrapCss(string $bodyHtml, string $css = ''): string
     {
-        return self::ROLL_FLOW.self::ROLL_ZONES.self::ROLL_CELLS.self::ROLL_CENTRED.$this->wrapRules($this->rollWrapping($this->tablesIn($bodyHtml, $css)), '1.25');
+        return self::ROLL_FLOW.self::ROLL_ZONES.self::ROLL_CELLS.self::ROLL_CENTRED.self::ROLL_WRAP.$this->wrapRules($this->rollWrapping($this->tablesIn($bodyHtml, $css)), '1.25');
     }
+
+    /**
+     * A roll's "Várias linhas" text (CGE-167): its typed line breaks stay and a long word
+     * breaks, as ESC/POS prints it (ReceiptBuilder keeps them under `data-tpl-wrap`). A roll's
+     * blocks carry no `.block` class, so print.css `.block[data-tpl-wrap="1"]` never reached
+     * them and the PDF joined the lines. No clipping: a roll grows to its text.
+     */
+    public const ROLL_WRAP = '.page [data-tpl-wrap="1"]{white-space:pre-line;overflow-wrap:anywhere}';
 
     /** A roll's blocks in document order, as ESC/POS prints them (CGE-97); beats print.css `.block`. */
     public const ROLL_FLOW = '.page .block{position:static}';
