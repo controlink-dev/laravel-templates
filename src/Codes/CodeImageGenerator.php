@@ -229,6 +229,9 @@ class CodeImageGenerator
      * stylesheet says, and the slot's own width and height in millimetres are what
      * actually decide the printed size — the host's layout validation is what keeps
      * that above any legally required minimum.
+     *
+     * Error correction, Byte mode, minimum version and margin come from `templates.qr`
+     * (`DocumentQr`); the defaults are the AT's QR specification.
      */
     private function qr(string $content, float $sizeMm): string
     {
@@ -236,14 +239,12 @@ class CodeImageGenerator
         // module edges on exact SVG coordinates rather than fractional ones.
         $nominalPixels = max(120, (int) round($sizeMm * 4));
 
-        $writer = new Writer(
-            new ImageRenderer(
-                new RendererStyle($nominalPixels, self::QUIET_ZONE),
-                new SvgImageBackEnd,
-            ),
-        );
+        ['qr' => $qr, 'margin' => $margin] = DocumentQr::encode($content, $sizeMm);
 
-        $svg = $writer->writeString($content, 'utf-8');
+        $svg = (new ImageRenderer(
+            new RendererStyle($nominalPixels, $margin),
+            new SvgImageBackEnd,
+        ))->render($qr);
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }

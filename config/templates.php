@@ -64,6 +64,15 @@ return [
         ],
     ],
 
+    // QR codes on documents (labels keep their own whole-dot QR). The defaults are the AT's
+    // «Especificações Técnicas do Código QR», ponto 2: ECC «M», type Byte (always), version
+    // 9 at least, a 0.25 cm margin (never under the 4 modules of the QR standard).
+    'qr' => [
+        'error_correction' => 'M',
+        'min_version'      => 9,
+        'margin_mm'        => 2.5,
+    ],
+
     'image_max_bytes' => 512 * 1024,
 
     // Whole CSS pixels (0.264583mm) — the engine snaps fills to them.
