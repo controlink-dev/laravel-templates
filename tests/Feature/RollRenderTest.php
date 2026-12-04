@@ -110,7 +110,8 @@ class RollRenderTest extends TestCase
         // And the zones are in flow with no band height.
         $cells = '.page .block{position:static}.page .zone{position:static;height:auto}'
             .'.page table.lines th,.page table.lines td{padding:0;vertical-align:top}'
-            .'.page [data-tpl-type="code-slot"],.page [data-tpl-type="image"]{display:block;margin-left:auto;margin-right:auto}';
+            .'.page [data-tpl-type="code-slot"],.page [data-tpl-type="image"]{display:block;margin-left:auto;margin-right:auto}'
+            .'.page [data-tpl-wrap="1"]{white-space:pre-line;overflow-wrap:anywhere}';
         $css   = app(PageStructure::class)->rollWrapCss($html);
         $this->assertSame($cells.$rule, $css);
 
@@ -195,6 +196,50 @@ class RollRenderTest extends TestCase
             // The table is in flow (no absolute .block): below what precedes it, above what follows.
             $this->assertGreaterThan($words['Antes']['top'] + 1.0, $words['Artigo']['top']);
             $this->assertGreaterThan($words['Segundo']['top'] + 1.0, $words['Fim']['top']);
+        });
+    }
+
+    /**
+     * A roll's "Várias linhas" field keeps its typed line breaks in the PDF, as the receipt
+     * does (CGE-167): the exemption notes of an invoice, one per line. Without the wrap it
+     * still joins them, as a sheet's single-line field does.
+     */
+    #[Group('render')]
+    public function test_roll_pdf_keeps_the_line_breaks_of_a_wrapping_field(): void
+    {
+        Http::allowStrayRequests();
+
+        try {
+            Http::timeout(3)->get(rtrim((string) config('templates.pdf.gotenberg.url'), '/').'/health');
+        } catch (\Throwable) {
+            $this->markTestSkipped('The PDF engine is not reachable.');
+        }
+
+        $type    = $this->carrier(self::ROLL_80);
+        $html    = '<body><div class="zone zone--body">'
+            .'<div class="flow" id="tpl-wrap" data-tpl-wrap="1">{{ notes }}</div>'
+            .'<div class="flow" id="tpl-joined">{{ notes }}</div>'
+            .'</div></body>';
+        $dataset = ['notes' => "1) Primeira\n2) Segunda"];
+        $composed = app(DocumentComposer::class)->compose($html, '', $type, $dataset);
+
+        // ESC/POS: the wrapping field on two lines, the other on one.
+        $receipt = (new ReceiptBuilder)->build($composed, $dataset, PageGeometry::fromType(self::ROLL_80));
+        $this->assertSame([], $receipt->problems);
+        $this->assertSame(['1) Primeira', '2) Segunda', '1) Primeira 2) Segunda'], array_map('rtrim', explode("\n", $receipt->text())));
+
+        $out = app(PdfRenderer::class)->render($composed, $type);
+
+        RenderedPdf::open($out['pdf'], function (RenderedPdf $pdf): void {
+            $tops = [];
+
+            foreach ($pdf->wordsOn(1) as $word) {
+                $tops[$word['text']][] = $word['top'];
+            }
+
+            // The wrapping field: "2)" starts a line below "1)". The other: both on one line.
+            $this->assertGreaterThan($tops['1)'][0] + 1.0, $tops['2)'][0]);
+            $this->assertEqualsWithDelta($tops['1)'][1], $tops['2)'][1], 0.5);
         });
     }
 
